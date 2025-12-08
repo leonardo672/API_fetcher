@@ -39,6 +39,7 @@
 ```php
 $dateFrom = date('Y-m-d'); // сегодня по серверу
 $dateTo   = date('Y-m-d', strtotime('+2 days')); // дата после dateFrom
+```
 
 ---
 
