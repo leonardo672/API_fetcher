@@ -1,49 +1,48 @@
 # Проект API Fetcher
 
-## 📌 Краткое резюме проекта
+## 📌 Краткое резюме
 
-- **Цель:** Загружать данные с нескольких API и сохранять их в базу данных MySQL с использованием Laravel.  
+- **Цель:** Автоматически загружать данные с нескольких API и сохранять их в базу данных MySQL с использованием Laravel.  
 - **Команда для запуска:** `php artisan api:fetch-all`  
-- **Результат:** Данные из API `/api/sales`, `/api/orders`, `/api/stocks`, `/api/incomes` сохраняются в соответствующие таблицы с отметкой времени.  
-- **Особенности:** 
-  - Поддержка пагинации для полного сбора данных.  
-  - Система логирует и сохраняет проблемные ответы (HTTP 400/500, некорректный JSON и т.д.) в структурированном виде (`fetched_at` и `payload`), чтобы разработчики могли анализировать ошибки, повторно обрабатывать или корректировать данные при необходимости.  
-  - Процесс выгрузки не прерывается при ошибках и продолжается с другими страницами и эндпоинтами.  
-  - Логирование процессов для отладки.  
-  - Онлайн-просмотр базы данных: [https://homam.ct.ws/](https://homam.ct.ws/) — здесь находятся наши таблицы для наглядной проверки результата работы.
+- **Результат:** Данные из `/api/sales`, `/api/orders`, `/api/stocks`, `/api/incomes` сохраняются в соответствующие таблицы с отметкой времени.  
+- **Онлайн-просмотр:** [https://homam.ct.ws/](https://homam.ct.ws/) — таблицы для проверки результата работы.  
 
 ---
 
-## 1️⃣ Описание проекта
+## Основные моменты
 
-Проект загружает данные с нескольких API и сохраняет их в базу данных MySQL с использованием Laravel.  
-Эндпоинты для сбора данных:
+1. Поддержка пагинации для полного сбора всех данных.  
+2. Автоматическая обработка всех страниц и эндпоинтов без прерываний.  
+3. Прозрачное логирование процессов выгрузки.  
+
+---
+
+## Эндпоинты проекта
+
+Проект работает с четырьмя API-эндпоинтами:
 
 - `/api/sales` — продажи / sales  
 - `/api/orders` — заказы / orders  
 - `/api/stocks` — остатки / stocks  
 - `/api/incomes` — доходы / incomes  
 
-⚠️ **Примечание по `/api/stocks`**:  
-Этот эндпоинт не удалось загрузить. API вернуло ошибку: `dateFrom` должен быть позже вчерашнего дня.  
-Это ограничение на стороне удаленного сервера, а не ошибка кода.
+### ⚡ Особенности эндпоинта `/api/stocks`
+
+Для корректной работы необходимо учитывать правила валидации дат:  
+
+- `dateFrom` — после вчерашнего дня и до завтрашнего (фактически сегодня по серверу).  
+- `dateTo` — позже `dateFrom`.  
+- Учитывать часовой пояс сервера при генерации дат.  
+
+**Пример в коде:**
+
+```php
+$dateFrom = date('Y-m-d'); // сегодня по серверу
+$dateTo   = date('Y-m-d', strtotime('+2 days')); // дата после dateFrom
 
 ---
 
-## 2️⃣ Как работает загрузка данных
-
-1. **Получение данных с API**: `/api/sales`, `/api/orders`, `/api/stocks`, `/api/incomes`.  
-2. **Пагинация**: поддержка страниц, чтобы собрать все данные.  
-3. **Сохранение в базу данных**: все элементы сохраняются в соответствующих таблицах с отметкой времени.  
-4. **Обработка ошибок:**  
-   - Проблемные ответы (HTTP 400/500, некорректный JSON и т.д.) сохраняются в таблицу с пометкой `fetched_at` и `payload` в структурированном виде. Это позволяет разработчикам видеть, что пошло не так, анализировать ошибки и при необходимости повторно обрабатывать или корректировать данные.  
-   - Процесс выгрузки не прерывается и продолжает работу с другими страницами и эндпоинтами.
-
-> Эндпоинт `stocks` пропущен из-за ограничений удаленного сервера.
-
----
-
-## 3️⃣ Пример вывода процесса загрузки
+## Пример вывода процесса загрузки
 
 Ниже показан пример того, как выполняется процесс загрузки данных и обработка пагинации.  
 Используется подсветка синтаксиса `console`, чтобы различать команды, успехи и ошибки:
@@ -51,28 +50,44 @@
 ```console
 Starting fetch process...
 Fetching: /api/sales
-Saved page 1 (500 items) for /api/sales.
-Saved page 2 (500 items) for /api/sales.
-Saved page 3 (500 items) for /api/sales.
-Saved page 4 (500 items) for /api/sales.
-Saved page 5 (399 items) for /api/sales.
-Finished /api/sales. Total saved: 2399
-
+No more items for /api/sales at page 1.
+Finished /api/sales. Total saved: 0
 Fetching: /api/orders
-Saved page 1 (500 items) for /api/orders.
-Saved page 2 (500 items) for /api/orders.
-Saved page 3 (500 items) for /api/orders.
-Saved page 4 (500 items) for /api/orders.
-Saved page 5 (500 items) for /api/orders.
-Saved page 6 (75 items) for /api/orders.
-Finished /api/orders. Total saved: 2575
-
+Saved page 1 (18 items) for /api/orders.
+Finished /api/orders. Total saved: 18
 Fetching: /api/stocks
-HTTP 400 for /api/stocks page 1 — saved raw response for debugging.
-Finished /api/stocks. Total saved: 0
-
+Saved page 1 (100 items) for /api/stocks.
+Saved page 2 (100 items) for /api/stocks.
+Saved page 3 (100 items) for /api/stocks.
+Saved page 4 (100 items) for /api/stocks.
+Saved page 5 (100 items) for /api/stocks.
+Saved page 6 (100 items) for /api/stocks.
+Saved page 7 (100 items) for /api/stocks.
+Saved page 8 (100 items) for /api/stocks.
+Saved page 9 (100 items) for /api/stocks.
+Saved page 10 (100 items) for /api/stocks.
+Saved page 11 (100 items) for /api/stocks.
+Saved page 12 (100 items) for /api/stocks.
+Saved page 13 (100 items) for /api/stocks.
+Saved page 14 (100 items) for /api/stocks.
+Saved page 15 (100 items) for /api/stocks.
+Saved page 16 (100 items) for /api/stocks.
+Saved page 17 (100 items) for /api/stocks.
+Saved page 18 (100 items) for /api/stocks.
+Saved page 19 (100 items) for /api/stocks.
+Saved page 20 (100 items) for /api/stocks.
+Saved page 21 (100 items) for /api/stocks.
+Saved page 22 (100 items) for /api/stocks.
+Saved page 23 (100 items) for /api/stocks.
+Saved page 24 (100 items) for /api/stocks.
+Saved page 25 (100 items) for /api/stocks.
+Saved page 26 (100 items) for /api/stocks.
+Saved page 27 (100 items) for /api/stocks.
+Saved page 28 (100 items) for /api/stocks.
+Saved page 29 (65 items) for /api/stocks.
+Finished /api/stocks. Total saved: 2865
 Fetching: /api/incomes
-Saved page 1 (56 items) for /api/incomes.
-Finished /api/incomes. Total saved: 56
-
+Saved page 1 (1 items) for /api/incomes.
+Finished /api/incomes. Total saved: 1
 Done.
+
