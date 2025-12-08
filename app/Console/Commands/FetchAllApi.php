@@ -26,9 +26,13 @@ class FetchAllApi extends Command
     {
         $this->info('Starting fetch process...');
 
-        $dateFrom = $this->option('from') ?: Carbon::now()->subDays(7)->format('Y-m-d');
-        $dateTo   = $this->option('to') ?: Carbon::now()->format('Y-m-d');
-        $limit    = min((int) $this->option('limit') ?: 500, 500); // general API limit
+        // Default dates
+        $defaultDateFrom = Carbon::now()->format('Y-m-d'); // today for stocks
+        $defaultDateTo   = Carbon::now()->addDays(2)->format('Y-m-d'); // day after today
+
+        $dateFrom = $this->option('from') ?: $defaultDateFrom;
+        $dateTo   = $this->option('to') ?: $defaultDateTo;
+        $limit    = min((int) $this->option('limit') ?: 500, 500);
 
         foreach ($this->endpoints as $path => $modelClass) {
             $this->line("Fetching: {$path}");
@@ -36,7 +40,7 @@ class FetchAllApi extends Command
             $totalSaved = 0;
 
             while (true) {
-                // Stocks endpoint requires custom query & headers
+                // Stocks endpoint requires specific date rules
                 if ($path === '/api/stocks') {
                     $params = [
                         'page'     => $page,
@@ -57,7 +61,7 @@ class FetchAllApi extends Command
                         'dateFrom' => $dateFrom,
                         'dateTo'   => $dateTo,
                     ];
-                    $headers = []; // default headers
+                    $headers = [];
                 }
 
                 try {
